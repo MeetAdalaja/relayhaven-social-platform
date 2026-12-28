@@ -26,7 +26,7 @@ import { searchHandler } from "./handlers/search.handler";
 import { usersHandler } from "./handlers/users.handler";
 
 export function startGrpcServer(port: number): Promise<Server> {
-	const server = new Server();
+	const server = new Server({ "grpc.max_receive_message_length": 64 * 1024 });
 
 	// Register all service handlers
 	server.addService(...adaptService(AuthService, authHandler));
@@ -42,14 +42,18 @@ export function startGrpcServer(port: number): Promise<Server> {
 	server.addService(...adaptService(BookmarksService, bookmarksHandler));
 
 	return new Promise((resolve, reject) => {
-		server.bindAsync(`0.0.0.0:${port}`, ServerCredentials.createInsecure(), (error, boundPort) => {
-			if (error) {
-				console.error("Failed to bind gRPC server:", error);
-				reject(error);
-				return;
-			}
-			console.log(`   gRPC server bound to port ${boundPort}`);
-			resolve(server);
-		});
+		server.bindAsync(
+			`${process.env.GRPC_BIND_HOST || "127.0.0.1"}:${port}`,
+			ServerCredentials.createInsecure(),
+			(error, boundPort) => {
+				if (error) {
+					console.error("Failed to bind gRPC server:", error);
+					reject(error);
+					return;
+				}
+				console.log(`   gRPC server bound to port ${boundPort}`);
+				resolve(server);
+			},
+		);
 	});
 }

@@ -6,14 +6,16 @@
 	"scripts": {
 		"dev": "tsx watch src/index.ts",
 		"build": "tsc",
-		"start": "tsx src/index.ts",
+		"start": "node --import tsx src/index.ts",
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "drizzle-kit migrate",
+		"db:migrate": "node --import tsx src/db/migrate.ts",
 		"db:studio": "drizzle-kit studio",
-		"db:seed": "tsx src/db/seed.ts"
+		"db:seed": "node --import tsx src/db/seed.ts",
+		"admin:promote": "node --import tsx src/db/promote-admin.ts",
+		"test:unit": "vitest run"
 	},
 	"dependencies": {
 		"@relayhaven/db-schema": "workspace:*",

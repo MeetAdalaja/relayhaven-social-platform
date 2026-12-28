@@ -9,7 +9,7 @@ const { users } = schema;
  * Returns unique array of usernames (without the @ symbol)
  */
 export function extractMentions(content: string): string[] {
-	const mentionPattern = /@([a-zA-Z0-9_]+)/g;
+	const mentionPattern = /(?<![a-zA-Z0-9_.%+@-])@([a-zA-Z0-9_]+)/g;
 	const matches = content.matchAll(mentionPattern);
 	const usernames = [...new Set([...matches].map((m) => m[1]))];
 	return usernames;

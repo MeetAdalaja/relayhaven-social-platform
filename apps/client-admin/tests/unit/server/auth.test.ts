@@ -110,6 +110,7 @@ describe("Admin Auth Server Functions", () => {
 			expect(result.role).toBe("admin");
 			expect(setAdminSessionData).toHaveBeenCalledWith({
 				userId: "user-123",
+				sessionToken: "session-token-123",
 				username: "adminuser",
 				role: "admin",
 			});
@@ -257,6 +258,7 @@ describe("Admin Auth Server Functions", () => {
 		it("returns admin user data when session is valid", async () => {
 			vi.mocked(getAdminSessionData).mockResolvedValue({
 				userId: "user-123",
+				sessionToken: "session-token-123",
 				username: "adminuser",
 				role: "admin",
 			});
@@ -299,6 +301,7 @@ describe("Admin Auth Server Functions", () => {
 		it("returns null and clears session when token is missing", async () => {
 			vi.mocked(getAdminSessionData).mockResolvedValue({
 				userId: "user-123",
+				sessionToken: "session-token-123",
 				username: "adminuser",
 				role: "admin",
 			});
@@ -314,6 +317,7 @@ describe("Admin Auth Server Functions", () => {
 		it("returns null and clears session when user is no longer admin", async () => {
 			vi.mocked(getAdminSessionData).mockResolvedValue({
 				userId: "user-123",
+				sessionToken: "session-token-123",
 				username: "adminuser",
 				role: "admin",
 			});
@@ -346,6 +350,7 @@ describe("Admin Auth Server Functions", () => {
 		it("returns null and clears session on API error", async () => {
 			vi.mocked(getAdminSessionData).mockResolvedValue({
 				userId: "user-123",
+				sessionToken: "session-token-123",
 				username: "adminuser",
 				role: "admin",
 			});
@@ -371,6 +376,7 @@ describe("Admin Auth Server Functions", () => {
 		it("returns authenticated when session exists", async () => {
 			vi.mocked(getAdminSessionData).mockResolvedValue({
 				userId: "user-123",
+				sessionToken: "session-token-123",
 				username: "adminuser",
 				role: "admin",
 			});
@@ -393,6 +399,7 @@ describe("Admin Auth Server Functions", () => {
 		it("returns moderator role correctly", async () => {
 			vi.mocked(getAdminSessionData).mockResolvedValue({
 				userId: "user-456",
+				sessionToken: "session-token-456",
 				username: "moduser",
 				role: "moderator",
 			});

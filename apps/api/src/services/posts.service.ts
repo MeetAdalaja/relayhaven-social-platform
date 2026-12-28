@@ -1,9 +1,10 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "../db";
+import { postCardFields, pageSize, pageOffset } from "./post-card";
 import { processMentions } from "./mentions.service";
 import { generateId } from "./utils";
 
-const { posts, users, likes, comments } = schema;
+const { posts, users } = schema;
 
 export interface CreatePostInput {
 	content: string;
@@ -22,38 +23,8 @@ export interface GetPostsOptions {
 	userId?: string; // For checking if liked
 }
 
-async function getPostCounts(postId: string, userId?: string) {
-	const likesResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(likes)
-		.where(eq(likes.postId, postId))
-		.get();
-
-	const commentsResult = await db
-		.select({ count: sql<number>`count(*)` })
-		.from(comments)
-		.where(eq(comments.postId, postId))
-		.get();
-
-	let isLiked = false;
-	if (userId) {
-		const likeStatus = await db
-			.select()
-			.from(likes)
-			.where(and(eq(likes.postId, postId), eq(likes.userId, userId)))
-			.get();
-		isLiked = !!likeStatus;
-	}
-
-	return {
-		likeCount: likesResult?.count || 0,
-		commentCount: commentsResult?.count || 0,
-		isLiked,
-	};
-}
-
 export async function createPost(input: CreatePostInput) {
-	if (!input.content || input.content.length === 0) {
+	if (!input.content || input.content.trim().length === 0) {
 		throw new Error("Post content is required");
 	}
 
@@ -76,18 +47,7 @@ export async function createPost(input: CreatePostInput) {
 
 export async function getPost(postId: string, userId?: string) {
 	const post = await db
-		.select({
-			id: posts.id,
-			content: posts.content,
-			createdAt: posts.createdAt,
-			updatedAt: posts.updatedAt,
-			author: {
-				id: users.id,
-				username: users.username,
-				displayName: users.displayName,
-				avatarUrl: users.avatarUrl,
-			},
-		})
+		.select(postCardFields(userId))
 		.from(posts)
 		.leftJoin(users, eq(posts.authorId, users.id))
 		.where(eq(posts.id, postId))
@@ -97,16 +57,11 @@ export async function getPost(postId: string, userId?: string) {
 		throw new Error("Post not found");
 	}
 
-	const counts = await getPostCounts(postId, userId);
-
-	return {
-		...post,
-		...counts,
-	};
+	return post;
 }
 
 export async function updatePost(input: UpdatePostInput) {
-	if (!input.content || input.content.length === 0) {
+	if (!input.content || input.content.trim().length === 0) {
 		throw new Error("Post content is required");
 	}
 
@@ -159,36 +114,18 @@ export async function deletePost(postId: string, userId: string) {
 }
 
 export async function getPosts(options: GetPostsOptions = {}) {
-	const limit = options.limit || 20;
-	const offset = options.offset || 0;
+	const limit = pageSize(options.limit);
+	const offset = pageOffset(options.offset);
 
 	const result = await db
-		.select({
-			id: posts.id,
-			content: posts.content,
-			createdAt: posts.createdAt,
-			updatedAt: posts.updatedAt,
-			author: {
-				id: users.id,
-				username: users.username,
-				displayName: users.displayName,
-				avatarUrl: users.avatarUrl,
-			},
-		})
+		.select(postCardFields(options.userId))
 		.from(posts)
 		.leftJoin(users, eq(posts.authorId, users.id))
-		.orderBy(desc(posts.createdAt))
+		.orderBy(desc(posts.createdAt), desc(posts.id))
 		.limit(limit)
 		.offset(offset);
 
-	const postsWithCounts = await Promise.all(
-		result.map(async (post) => {
-			const counts = await getPostCounts(post.id, options.userId);
-			return { ...post, ...counts };
-		}),
-	);
-
-	return postsWithCounts;
+	return result;
 }
 
 export async function getUserPosts(username: string, userId?: string) {
@@ -199,29 +136,12 @@ export async function getUserPosts(username: string, userId?: string) {
 	}
 
 	const result = await db
-		.select({
-			id: posts.id,
-			content: posts.content,
-			createdAt: posts.createdAt,
-			updatedAt: posts.updatedAt,
-			author: {
-				id: users.id,
-				username: users.username,
-				displayName: users.displayName,
-				avatarUrl: users.avatarUrl,
-			},
-		})
+		.select(postCardFields(userId))
 		.from(posts)
 		.leftJoin(users, eq(posts.authorId, users.id))
 		.where(eq(posts.authorId, user.id))
-		.orderBy(desc(posts.createdAt));
+		.orderBy(desc(posts.createdAt), desc(posts.id))
+		.limit(100);
 
-	const postsWithCounts = await Promise.all(
-		result.map(async (post) => {
-			const counts = await getPostCounts(post.id, userId);
-			return { ...post, ...counts };
-		}),
-	);
-
-	return postsWithCounts;
+	return result;
 }

@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("../../../src/server/functions/reports", () => ({ reportContent: vi.fn() }));
+
 // Mock the server functions
 vi.mock("../../../src/server/functions/likes", () => ({
 	toggleCommentLike: vi.fn(),

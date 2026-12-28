@@ -19,6 +19,7 @@ function PostPage() {
 	const [comments, setComments] = useState<any[]>([]);
 	const [user, setUser] = useState<any>(null);
 	const [loading, setLoading] = useState(true);
+	const [replyTo, setReplyTo] = useState<string | null>(null);
 
 	useEffect(() => {
 		loadData();
@@ -43,7 +44,7 @@ function PostPage() {
 
 	if (loading) {
 		return (
-			<div className="max-w-2xl mx-auto px-4 py-16">
+			<div className="post-detail-container">
 				<LoadingSpinner size="lg" />
 			</div>
 		);
@@ -51,7 +52,7 @@ function PostPage() {
 
 	if (!post) {
 		return (
-			<div className="max-w-2xl mx-auto px-4 py-6">
+			<div className="post-detail-container">
 				<div className="bg-white rounded-2xl shadow-sm p-12 text-center">
 					<div className="w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mx-auto mb-4">
 						<AlertCircle className="h-8 w-8 text-red-500" />
@@ -71,7 +72,7 @@ function PostPage() {
 	}
 
 	return (
-		<div className="max-w-2xl mx-auto px-4 py-6">
+		<div className="post-detail-container">
 			{/* Page Header */}
 			<div className="flex items-center gap-4 mb-6">
 				<Link to="/" className="p-2 rounded-xl hover:bg-gray-100 transition-colors" title="Go back">
@@ -87,8 +88,8 @@ function PostPage() {
 			<PostCard post={post} currentUserId={user?.id} onDelete={() => window.history.back()} />
 
 			{/* Comments Section */}
-			<div className="mt-6 bg-white rounded-2xl shadow-sm overflow-hidden">
-				<div className="p-5 border-b border-gray-50">
+			<div className="post-detail-comments">
+				<div className="post-detail-section">
 					<div className="flex items-center gap-3">
 						<div className="w-10 h-10 rounded-xl bg-linear-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
 							<MessageCircle className="h-5 w-5 text-white" />
@@ -116,7 +117,7 @@ function PostPage() {
 				</div>
 
 				{/* Comments List */}
-				<div className="px-5">
+				<div className="post-detail-section">
 					{comments.length === 0 ? (
 						<div className="py-12 text-center">
 							<div className="w-12 h-12 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-3">
@@ -130,8 +131,27 @@ function PostPage() {
 							{comments.map((comment) => (
 								<div key={comment.id}>
 									<CommentCard comment={comment} currentUserId={user?.id} onDelete={loadData} />
+									{user && (
+										<button
+											type="button"
+											className="detail-action"
+											onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)}
+										>
+											{replyTo === comment.id ? "Cancel reply" : "Reply"}
+										</button>
+									)}
+									{replyTo === comment.id && (
+										<CommentForm
+											postId={postId}
+											parentId={comment.id}
+											onSuccess={() => {
+												setReplyTo(null);
+												void loadData();
+											}}
+										/>
+									)}
 									{comment.replies?.map((reply: any) => (
-										<div key={reply.id} className="ml-8 pl-4 border-l-2 border-gray-100">
+										<div key={reply.id} className="post-detail-reply">
 											<CommentCard comment={reply} currentUserId={user?.id} onDelete={loadData} />
 										</div>
 									))}

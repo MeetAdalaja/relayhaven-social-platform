@@ -37,7 +37,7 @@ async function getCommentLikeInfo(commentId: string, userId?: string) {
 }
 
 export async function createComment(input: CreateCommentInput) {
-	if (!input.content || input.content.length === 0) {
+	if (!input.content || !input.content.trim() || input.content.length > 280) {
 		throw new Error("Comment content is required");
 	}
 
@@ -56,7 +56,7 @@ export async function createComment(input: CreateCommentInput) {
 			.where(eq(comments.id, input.parentId))
 			.get();
 
-		if (!parentComment) {
+		if (!parentComment || parentComment.postId !== input.postId) {
 			throw new Error("Parent comment not found");
 		}
 

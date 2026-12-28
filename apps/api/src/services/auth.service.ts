@@ -18,6 +18,19 @@ export interface LoginInput {
 }
 
 export async function registerUser(input: RegisterInput) {
+	input = {
+		...input,
+		email: input.email.trim().toLowerCase(),
+		username: input.username.trim(),
+		displayName: input.displayName.trim(),
+	};
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || input.email.length > 254)
+		throw new Error("Invalid email");
+	if (!/^[a-zA-Z0-9_]{3,30}$/.test(input.username))
+		throw new Error("Username must be 3–30 letters, numbers or underscores");
+	if (!input.displayName || input.displayName.length > 80) throw new Error("Invalid display name");
+	if (input.password.length < 8 || input.password.length > 128)
+		throw new Error("Password must be 8–128 characters");
 	// Check if email already exists
 	const existingEmail = await db.select().from(users).where(eq(users.email, input.email)).get();
 
@@ -62,7 +75,11 @@ export async function registerUser(input: RegisterInput) {
 
 export async function loginUser(input: LoginInput) {
 	// Find user by email
-	const user = await db.select().from(users).where(eq(users.email, input.email)).get();
+	const user = await db
+		.select()
+		.from(users)
+		.where(eq(users.email, input.email.trim().toLowerCase()))
+		.get();
 
 	if (!user) {
 		throw new Error("Invalid email or password");
@@ -74,17 +91,27 @@ export async function loginUser(input: LoginInput) {
 	}
 
 	// Verify password
+	if (input.password.length > 128) throw new Error("Invalid email or password");
 	const valid = await verifyPassword(input.password, user.passwordHash);
 	if (!valid) {
 		throw new Error("Invalid email or password");
 	}
 
+	if (!user.passwordHash.startsWith("scrypt:")) {
+		await db
+			.update(users)
+			.set({ passwordHash: await hashPassword(input.password) })
+			.where(eq(users.id, user.id));
+	}
 	// Create session token
-	const sessionToken = createSessionToken({
-		userId: user.id,
-		username: user.username,
-		role: user.role as AuthContext["role"],
-	});
+	const sessionToken = createSessionToken(
+		{
+			userId: user.id,
+			username: user.username,
+			role: user.role as AuthContext["role"],
+		},
+		user.role === "user" ? undefined : 8 * 60 * 60,
+	);
 
 	return { userId: user.id, sessionToken };
 }

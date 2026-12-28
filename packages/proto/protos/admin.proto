@@ -15,6 +15,8 @@ service AdminService {
   // Content Moderation
   rpc DeletePostAdmin(DeletePostAdminRequest) returns (DeletePostAdminResponse);
   rpc DeleteCommentAdmin(DeleteCommentAdminRequest) returns (DeleteCommentAdminResponse);
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+  rpc CreateReport(CreateReportRequest) returns (ReviewReportResponse);
 
   // Reports
   rpc ListReports(ListReportsRequest) returns (ListReportsResponse);
@@ -213,4 +215,26 @@ message AuditLogResponse {
   optional string details = 7;
   optional string ip_address = 8;
   relayhaven.common.Timestamp created_at = 9;
+}
+
+
+message ListCommentsRequest {
+  string session_token = 1;
+  relayhaven.common.PaginationRequest pagination = 2;
+}
+message AdminComment {
+  string id = 1;
+  string content = 2;
+  string post_id = 3;
+  relayhaven.common.Author author = 4;
+  relayhaven.common.Timestamp created_at = 5;
+}
+message ListCommentsResponse {
+  repeated AdminComment comments = 1;
+}
+message CreateReportRequest {
+  string session_token = 1;
+  string target_type = 2;
+  string target_id = 3;
+  string reason = 4;
 }

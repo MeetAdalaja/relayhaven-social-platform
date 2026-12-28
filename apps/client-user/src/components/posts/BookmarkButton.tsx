@@ -42,13 +42,14 @@ interface BookmarkButtonProps {
 	initialBookmarked?: boolean;
 }
 
-export function BookmarkButton({ postId, initialBookmarked = false }: BookmarkButtonProps) {
-	const [bookmarked, setBookmarked] = useState(initialBookmarked);
+export function BookmarkButton({ postId, initialBookmarked }: BookmarkButtonProps) {
+	const [bookmarked, setBookmarked] = useState(initialBookmarked ?? false);
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		loadBookmarkStatus();
-	}, [postId]);
+		if (initialBookmarked === undefined) void loadBookmarkStatus();
+		else setBookmarked(initialBookmarked);
+	}, [postId, initialBookmarked]);
 
 	const loadBookmarkStatus = async () => {
 		try {

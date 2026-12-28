@@ -1,5 +1,6 @@
 import { node } from "@elysiajs/node";
 import { Elysia } from "elysia";
+import { client } from "./db";
 import { startGrpcServer } from "./grpc/server";
 
 const GRPC_PORT = Number(process.env.GRPC_PORT) || 50051;
@@ -10,7 +11,15 @@ const grpcServer = await startGrpcServer(GRPC_PORT);
 
 // Start Elysia HTTP server for health checks (only after gRPC is bound)
 const app = new Elysia({ adapter: node() })
-	.get("/health", () => ({ status: "ok", grpc: `localhost:${GRPC_PORT}` }))
+	.get("/health", async ({ set }) => {
+		try {
+			await client.execute("SELECT id FROM users LIMIT 1");
+			return { status: "ok" };
+		} catch {
+			set.status = 503;
+			return { status: "unavailable" };
+		}
+	})
 	.get("/", () => ({
 		name: "RelayHaven API",
 		version: "1.0.0",
@@ -27,12 +36,14 @@ console.log(`   gRPC server: localhost:${GRPC_PORT}`);
 process.on("SIGTERM", () => {
 	console.log("Shutting down...");
 	grpcServer.forceShutdown();
+	client.close();
 	process.exit(0);
 });
 
 process.on("SIGINT", () => {
 	console.log("Shutting down...");
 	grpcServer.forceShutdown();
+	client.close();
 	process.exit(0);
 });
 

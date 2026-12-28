@@ -24,7 +24,7 @@ interface ParsedContentProps {
  * Renders content with @mentions as clickable links to user profiles
  */
 export function ParsedContent({ content }: ParsedContentProps) {
-	const mentionPattern = /@([a-zA-Z0-9_]+)/g;
+	const mentionPattern = /(?<![a-zA-Z0-9_.%+@-])@([a-zA-Z0-9_]+)/g;
 	const parts: (string | ReactNode)[] = [];
 	let lastIndex = 0;
 	let match: RegExpExecArray | null;

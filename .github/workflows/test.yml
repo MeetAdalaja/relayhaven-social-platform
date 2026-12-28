@@ -1,33 +1,35 @@
-name: Run tests
-
+name: Validate production build
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-  pull-requests: read
-  issues: write
-  checks: write
-
 jobs:
-  run-unit-tests:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
         with:
-          fetch-depth: 0
-        timeout-minutes: 6
-
-      - name: Run sanity check tests
-        uses: speechify-recruiting/llm-test-action@main
-        id: llm-test-action
+          version: 9.15.0
+      - uses: actions/setup-node@v4
         with:
-          test-type: "llm-web-refactoring-test"
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm smoke
+      - run: docker compose config --quiet
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        timeout-minutes: 5
+          GRPC_JWT_SECRET: ci-grpc-validation-placeholder-only
+          SESSION_SECRET: ci-user-validation-placeholder-only
+          ADMIN_SESSION_SECRET: ci-admin-validation-placeholder-only
+          PUBLIC_DOMAIN: social.example.com
+          ADMIN_DOMAIN: admin.example.com

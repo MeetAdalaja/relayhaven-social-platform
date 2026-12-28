@@ -7,9 +7,8 @@ import { LoadingSpinner } from "../../components/shared/LoadingSpinner";
 import { FollowButton } from "../../components/users/FollowButton";
 import { UserAvatar } from "../../components/users/UserAvatar";
 import { getCurrentUser } from "../../server/functions/auth";
-import { getFollowerCount, getFollowingCount } from "../../server/functions/follows";
 import { getUserPosts } from "../../server/functions/posts";
-import { getUser } from "../../server/functions/users";
+import { getUser, updateProfile } from "../../server/functions/users";
 import {
 	colors,
 	fontSize,
@@ -177,19 +176,19 @@ function UserProfilePage() {
 	}, [username]);
 
 	const loadData = async () => {
+		setLoading(true);
+		setUser(null);
 		try {
-			const [profileUser, userPosts, currentU, followers, following] = await Promise.all([
+			const [profileUser, userPosts, currentU] = await Promise.all([
 				getUser({ data: username }),
 				getUserPosts({ data: username }),
 				getCurrentUser(),
-				getFollowerCount({ data: username }),
-				getFollowingCount({ data: username }),
 			]);
 			setUser(profileUser);
 			setPosts(userPosts);
 			setCurrentUser(currentU);
-			setFollowerCount(followers);
-			setFollowingCount(following);
+			setFollowerCount(profileUser.followerCount);
+			setFollowingCount(profileUser.followingCount);
 		} catch (error) {
 			console.error("Failed to load profile:", error);
 		} finally {
@@ -235,6 +234,26 @@ function UserProfilePage() {
 							<UserAvatar avatarUrl={user.avatarUrl} username={user.username} size="lg" />
 						</div>
 						{!isOwnProfile && currentUser && <FollowButton username={username} />}
+						{isOwnProfile && (
+							<button
+								type="button"
+								className="detail-action"
+								onClick={async () => {
+									const displayName = window.prompt("Display name", user.displayName);
+									if (!displayName?.trim()) return;
+									const bio = window.prompt("Bio", user.bio || "");
+									if (bio === null) return;
+									try {
+										await updateProfile({ data: { displayName, bio } });
+										await loadData();
+									} catch (e) {
+										window.alert(e instanceof Error ? e.message : "Could not update profile");
+									}
+								}}
+							>
+								Edit profile
+							</button>
+						)}
 					</div>
 
 					{/* User Info */}

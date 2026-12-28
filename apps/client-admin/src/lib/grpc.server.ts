@@ -1,9 +1,5 @@
 import { type RelayHavenClient, createRelayHavenClient } from "@relayhaven/grpc-client";
-import jwt from "jsonwebtoken";
-import { type AdminSessionData, getAdminSessionData } from "./session.server";
-
-// JWT secret must match the API server
-const JWT_SECRET = process.env.GRPC_JWT_SECRET || "chirp-grpc-jwt-secret-key-at-least-32-chars";
+import { getAdminSessionData } from "./session.server";
 
 // gRPC API host
 const GRPC_HOST = process.env.GRPC_API_HOST || "localhost:50051";
@@ -18,27 +14,10 @@ export function getGrpcClient(): RelayHavenClient {
 	if (!grpcClient) {
 		grpcClient = createRelayHavenClient({
 			host: GRPC_HOST,
-			secure: process.env.NODE_ENV === "production",
+			secure: process.env.GRPC_TLS === "true",
 		});
 	}
 	return grpcClient;
-}
-
-/**
- * Creates a JWT session token from cookie session data for gRPC calls
- * Token includes admin/moderator role for authorization
- * Token expires in 5 minutes (short-lived for security)
- */
-export function createAdminGrpcSessionToken(session: AdminSessionData): string {
-	return jwt.sign(
-		{
-			userId: session.userId,
-			username: session.username,
-			role: session.role,
-		},
-		JWT_SECRET,
-		{ expiresIn: 300 }, // 5 minutes
-	);
 }
 
 /**
@@ -50,7 +29,7 @@ export async function getAdminGrpcSessionToken(): Promise<string | undefined> {
 	if (!session) {
 		return undefined;
 	}
-	return createAdminGrpcSessionToken(session);
+	return session.sessionToken;
 }
 
 /**

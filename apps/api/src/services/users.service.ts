@@ -75,14 +75,19 @@ export async function updateProfile(input: UpdateProfileInput) {
 	const updateData: Record<string, string> = {};
 
 	if (input.displayName !== undefined) {
-		updateData.displayName = input.displayName;
+		if (!input.displayName.trim() || input.displayName.length > 80)
+			throw new Error("Invalid display name");
+		updateData.displayName = input.displayName.trim();
 	}
 
 	if (input.bio !== undefined) {
+		if (input.bio.length > 300) throw new Error("Bio must be 300 characters or less");
 		updateData.bio = input.bio;
 	}
 
 	if (input.avatarUrl !== undefined) {
+		if (input.avatarUrl && (!/^https:\/\//i.test(input.avatarUrl) || input.avatarUrl.length > 2048))
+			throw new Error("Avatar must be an HTTPS image URL");
 		updateData.avatarUrl = input.avatarUrl;
 	}
 

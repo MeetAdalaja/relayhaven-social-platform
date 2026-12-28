@@ -1,4 +1,4 @@
-import { desc, eq, gte, like, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, like, or, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { generateId } from "./utils";
 
@@ -165,6 +165,10 @@ export async function unbanUser(userId: string, adminId: string) {
 }
 
 export async function updateUserRole(userId: string, role: string, adminId: string) {
+	const actor = await db.select().from(users).where(eq(users.id, adminId)).get();
+	if (actor?.role !== "admin" || actor.bannedAt) throw new Error("Super admin access required");
+	if (userId === adminId && role !== "admin")
+		throw new Error("Cannot demote your own admin account");
 	const validRoles = ["user", "admin", "moderator"];
 	if (!validRoles.includes(role)) {
 		throw new Error("Invalid role");
@@ -326,10 +330,24 @@ export async function reviewReport(
 		throw new Error("Report not found");
 	}
 
+	if (report.status !== "pending") throw new Error("Report already reviewed");
+	if (!["dismiss", "review", "remove_content", "ban_user"].includes(action))
+		throw new Error("Unsupported report action");
+	if (action === "remove_content") {
+		if (report.targetType === "post")
+			await deletePostAdmin(report.targetId, report.reason, adminId);
+		else if (report.targetType === "comment")
+			await deleteCommentAdmin(report.targetId, report.reason, adminId);
+		else throw new Error("Report is not about content");
+	}
+	if (action === "ban_user") {
+		if (report.targetType !== "user") throw new Error("Report is not about a user");
+		await banUser(report.targetId, report.reason, adminId);
+	}
 	let status: "pending" | "reviewed" | "actioned" | "dismissed" = "reviewed";
 	if (action === "dismiss") {
 		status = "dismissed";
-	} else if (action === "warn" || action === "remove_content" || action === "ban_user") {
+	} else if (action === "remove_content" || action === "ban_user") {
 		status = "actioned";
 	}
 
@@ -460,4 +478,55 @@ async function createAuditLog(
 		targetId,
 		details: details ? JSON.stringify(details) : null,
 	});
+}
+
+export async function listComments(limit = 50, offset = 0) {
+	return db
+		.select({
+			id: comments.id,
+			content: comments.content,
+			postId: comments.postId,
+			createdAt: comments.createdAt,
+			author: {
+				id: users.id,
+				username: users.username,
+				displayName: users.displayName,
+				avatarUrl: users.avatarUrl,
+			},
+		})
+		.from(comments)
+		.innerJoin(users, eq(users.id, comments.authorId))
+		.orderBy(desc(comments.createdAt), desc(comments.id))
+		.limit(Math.min(100, Math.max(1, limit)))
+		.offset(Math.max(0, offset));
+}
+
+export async function createReport(
+	reporterId: string,
+	targetType: string,
+	targetId: string,
+	reason: string,
+) {
+	if (targetType !== "post" && targetType !== "comment" && targetType !== "user")
+		throw new Error("Invalid report target");
+	if (!reason.trim() || reason.length > 500) throw new Error("Reason must be 1–500 characters");
+	const table = targetType === "post" ? posts : targetType === "comment" ? comments : users;
+	const target = await db.select({ id: table.id }).from(table).where(eq(table.id, targetId)).get();
+	if (!target) throw new Error("Report target not found");
+	const existing = await db
+		.select()
+		.from(reports)
+		.where(
+			and(
+				eq(reports.reporterId, reporterId),
+				eq(reports.targetType, targetType),
+				eq(reports.targetId, targetId),
+				eq(reports.status, "pending"),
+			),
+		)
+		.get();
+	if (existing) throw new Error("You have already reported this item");
+	await db
+		.insert(reports)
+		.values({ id: generateId(), reporterId, targetType, targetId, reason: reason.trim() });
 }

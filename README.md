@@ -4,7 +4,7 @@ RelayHaven Social is a production-oriented social media platform built as a Type
 
 **Tagline:** Connect, share and engage in a safer social space.
 
-> **Development status:** The repository begins with a functional social-platform baseline and is being developed under the RelayHaven Social identity. Features and platform improvements marked **Planned** below represent the consolidated product roadmap and should be checked off as they are implemented.
+> **Release status:** The core social platform and API-backed moderation console are deployment candidates. The advanced roadmap below remains separate from this release. See [production deployment](DEPLOYMENT.md) before exposing the service publicly.
 
 ---
 
@@ -43,9 +43,9 @@ The project is intentionally broader than a basic CRUD application. It is intend
 | Keyboard-driven navigation | Planned | Feeds are usable without a mouse through documented shortcuts |
 | Composer drafts | Planned | One in-session draft is preserved across navigation and cleared on publish |
 | Content warnings | Planned | Authors can hide sensitive content behind an explicit reveal action |
-| Secure credential storage | Planned | Legacy password hashes upgrade incrementally to a modern password-hashing algorithm |
-| API-owned authentication trust | Planned | Only the API issues trusted identity and authorization tokens |
-| Optimized post-card queries | Planned | Feeds, profiles, bookmarks and search avoid per-post database enrichment queries |
+| Secure credential storage | Implemented | Legacy password hashes upgrade incrementally to a modern password-hashing algorithm |
+| API-owned authentication trust | Implemented | Only the API issues trusted identity and authorization tokens |
+| Optimized post-card queries | Implemented | Feeds, profiles, bookmarks and search avoid per-post database enrichment queries |
 | Unified errors and tracing | Planned | gRPC failures are classified consistently and requests carry trace IDs |
 | Isolated testing and CI | Planned | Repeatable tests and automated validation protect all product flows |
 
@@ -456,7 +456,7 @@ Trace context should be available in service-layer logs and returned to clients 
 
 ### Prerequisites
 
-- Node.js compatible with the workspace dependencies.
+- Node.js 22.12+ and a system Protocol Buffer compiler (protoc).
 - pnpm `9.15.0`.
 
 ### Install and initialise the project
@@ -464,7 +464,6 @@ Trace context should be available in service-layer logs and returned to clients 
 ```bash
 pnpm install
 pnpm run proto:generate
-pnpm run db:generate
 pnpm run db:migrate
 pnpm run db:seed
 pnpm run dev
@@ -525,7 +524,6 @@ pnpm run clean
 rm -f relayhaven.db relayhaven.db-shm relayhaven.db-wal
 pnpm install
 pnpm run proto:generate
-pnpm run db:generate
 pnpm run db:migrate
 pnpm run db:seed
 ```
@@ -534,7 +532,7 @@ pnpm run db:seed
 
 ## Environment and Secret Management
 
-As the platform-hardening work is implemented, provide an `.env.example` file and require secrets to be configured outside source control.
+Production configuration lives in [`.env.example`](.env.example) and [DEPLOYMENT.md](DEPLOYMENT.md). Never commit secrets.
 
 Suggested runtime variables:
 
@@ -611,23 +609,23 @@ Turborepo caching and affected-package filtering should be used once the validat
 
 ### Milestone 1: Baseline reliability
 
-- [ ] Fix initial like state for posts and comments.
-- [ ] Return bookmark state as part of post-card retrieval.
-- [ ] Remove duplicated profile-count requests.
-- [ ] Correct mention parsing for email-like text.
+- [x] Fix initial like state for posts and comments.
+- [x] Return bookmark state as part of post-card retrieval.
+- [x] Remove duplicated profile-count requests.
+- [x] Correct mention parsing for email-like text.
 
 ### Milestone 2: Authentication security
 
-- [ ] Implement modern password hashing with legacy upgrade-on-login.
-- [ ] Make the API the only issuer of trusted authentication/role claims.
-- [ ] Move runtime secrets to environment configuration.
-- [ ] Add authentication and authorization regression tests.
+- [x] Implement modern password hashing with legacy upgrade-on-login.
+- [x] Make the API the only issuer of trusted authentication/role claims.
+- [x] Move runtime secrets to environment configuration.
+- [x] Add authentication and authorization regression tests.
 
 ### Milestone 3: Efficient feed foundation
 
 - [ ] Define the complete post-card response model.
-- [ ] Implement shared aggregate/viewer-state query utilities.
-- [ ] Refactor feeds, bookmarks, search and profile activity to use the shared pattern.
+- [x] Implement shared aggregate/viewer-state query utilities.
+- [x] Refactor feeds, bookmarks, search and profile activity to use the shared pattern.
 - [ ] Add query-count regression tests.
 
 ### Milestone 4: Social product enhancements
@@ -650,7 +648,7 @@ Turborepo caching and affected-package filtering should be used once the validat
 - [ ] Add trace IDs and structured logs.
 - [ ] Isolate E2E data setup.
 - [ ] Configure CI and developer validation hooks.
-- [ ] Document deployment and environment setup.
+- [x] Document deployment and environment setup.
 
 ---
 
