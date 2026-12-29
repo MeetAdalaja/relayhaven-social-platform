@@ -13,11 +13,11 @@ export function Page({ title, children }: { title: string; children: ReactNode }
 export function Empty({ children = "No results found." }: { children?: ReactNode }) {
 	return <p className="moderation-empty">{children}</p>;
 }
-export function ErrorPage({ error }: { error: Error }) {
+export function ErrorPage({ error }: { error: unknown }) {
 	const router = useRouter();
 	return (
 		<Page title="Unable to load data">
-			<p role="alert">{error.message}</p>
+			<p role="alert">{error instanceof Error ? error.message : "Something went wrong."}</p>
 			<button type="button" onClick={() => router.invalidate()}>
 				Try again
 			</button>
