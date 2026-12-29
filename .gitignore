@@ -51,3 +51,6 @@ todos.json
 !.env.example
 *.db-wal
 *.db-shm
+
+# Vercel deployment outputs
+.vercel/

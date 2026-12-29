@@ -1,4 +1,8 @@
-import { type RelayHavenClient, createRelayHavenClient } from "@relayhaven/grpc-client";
+import {
+	type RelayHavenClient,
+	createRelayHavenClient,
+	createLocalRelayHavenClient,
+} from "@relayhaven/grpc-client";
 import { getSessionData } from "./session.server";
 
 // gRPC API host
@@ -12,10 +16,16 @@ let grpcClient: RelayHavenClient | null = null;
  */
 export function getGrpcClient(): RelayHavenClient {
 	if (!grpcClient) {
-		grpcClient = createRelayHavenClient({
-			host: GRPC_HOST,
-			secure: process.env.GRPC_TLS === "true",
-		});
+		grpcClient =
+			process.env.RELAYHAVEN_TRANSPORT === "local" || process.env.VERCEL === "1"
+				? createLocalRelayHavenClient(async (method, input) => {
+						const { dispatch } = await import("@relayhaven/api/serverless");
+						return dispatch(method, input);
+					})
+				: createRelayHavenClient({
+						host: GRPC_HOST,
+						secure: process.env.GRPC_TLS === "true",
+					});
 	}
 	return grpcClient;
 }

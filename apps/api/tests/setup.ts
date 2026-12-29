@@ -126,6 +126,9 @@ vi.mock("../src/db", async () => {
 		)
 	`);
 
+	await client.execute(
+		"CREATE TABLE auth_attempts (key TEXT PRIMARY KEY, window INTEGER NOT NULL, count INTEGER NOT NULL)",
+	);
 	return { db, schema, client };
 });
 
@@ -133,6 +136,7 @@ vi.mock("../src/db", async () => {
 beforeEach(async () => {
 	const { client } = await import("../src/db");
 	// Clear all tables in reverse order of dependencies
+	await client.execute("DELETE FROM auth_attempts");
 	await (client as any).execute("DELETE FROM audit_logs");
 	await (client as any).execute("DELETE FROM reports");
 	await (client as any).execute("DELETE FROM notifications");

@@ -7,7 +7,7 @@ import { toProtoTimestamp } from "../../services/utils";
 export const authHandler: IAuthService = {
 	async register(request) {
 		try {
-			checkAuthThrottle(request.email);
+			await checkAuthThrottle(request.email);
 			const result = await registerUser({
 				email: request.email,
 				username: request.username,
@@ -32,7 +32,7 @@ export const authHandler: IAuthService = {
 
 	async login(request) {
 		try {
-			checkAuthThrottle(request.email);
+			await checkAuthThrottle(request.email);
 			const result = await loginUser({
 				email: request.email,
 				password: request.password,

@@ -674,3 +674,7 @@ Once the roadmap is implemented, RelayHaven Social demonstrates:
 - Accessible, keyboard-friendly interaction design.
 - Automated testing, CI discipline and production observability.
 
+
+### Free portfolio demo deployment
+
+See [VERCEL.md](VERCEL.md) for the optional Vercel Hobby + Turso deployment with persistent remote storage, shared service logic and no separately hosted backend. The Docker Compose deployment remains supported.

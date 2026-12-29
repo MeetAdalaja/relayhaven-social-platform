@@ -3,6 +3,7 @@
 	"version": "1.0.0",
 	"private": true,
 	"type": "module",
+	"exports": { "./serverless": "./src/grpc/serverless.ts" },
 	"scripts": {
 		"dev": "tsx watch src/index.ts",
 		"build": "tsc",

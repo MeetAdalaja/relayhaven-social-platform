@@ -12,6 +12,7 @@ import {
 	UsersServiceClient,
 } from "@relayhaven/proto";
 import { ChannelCredentials } from "@grpc/grpc-js";
+import type { RpcTransport } from "@protobuf-ts/runtime-rpc";
 import { GrpcTransport } from "@protobuf-ts/grpc-transport";
 
 export interface RelayHavenClientConfig {
@@ -31,7 +32,7 @@ export interface RelayHavenClient {
 	admin: AdminServiceClient;
 	notifications: NotificationsServiceClient;
 	bookmarks: BookmarksServiceClient;
-	transport: GrpcTransport;
+	transport: RpcTransport;
 }
 
 /**
@@ -50,6 +51,10 @@ export function createRelayHavenClient(config: RelayHavenClientConfig): RelayHav
 		timeout: 10000,
 	});
 
+	return createClientWithTransport(transport);
+}
+
+export function createClientWithTransport(transport: RpcTransport): RelayHavenClient {
 	return {
 		auth: new AuthServiceClient(transport),
 		posts: new PostsServiceClient(transport),
