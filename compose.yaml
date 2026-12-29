@@ -1,0 +1,64 @@
+services:
+  api:
+    build: .
+    image: relayhaven:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: file:/data/relayhaven.db
+      GRPC_JWT_SECRET: ${GRPC_JWT_SECRET:?Set GRPC_JWT_SECRET}
+      GRPC_BIND_HOST: 0.0.0.0
+    volumes:
+      - db:/data
+    command: ["sh", "-c", "pnpm --filter @relayhaven/api db:migrate && exec pnpm --filter @relayhaven/api start"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  user:
+    image: relayhaven:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      GRPC_API_HOST: api:50051
+      GRPC_TLS: "false"
+      HOST: 0.0.0.0
+      PORT: 3000
+    command: ["pnpm", "--filter", "@relayhaven/client-user", "start"]
+  admin:
+    image: relayhaven:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:?Set ADMIN_SESSION_SECRET}
+      GRPC_API_HOST: api:50051
+      GRPC_TLS: "false"
+      HOST: 0.0.0.0
+      PORT: 3002
+    command: ["pnpm", "--filter", "@relayhaven/client-admin", "start"]
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [user, admin]
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Set PUBLIC_DOMAIN}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?Set ADMIN_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  db:
+  caddy_data:
+  caddy_config:

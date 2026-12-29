@@ -41,6 +41,7 @@ export const loginAdmin = createServerFn({ method: "POST" })
 		// Store admin session in cookie
 		await setAdminSessionData({
 			userId: loginResponse.userId,
+			sessionToken: loginResponse.sessionToken,
 			username: validateResponse.username,
 			role: role as "admin" | "moderator",
 		});

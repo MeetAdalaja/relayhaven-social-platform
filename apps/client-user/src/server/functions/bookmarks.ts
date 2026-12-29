@@ -61,5 +61,6 @@ export const getBookmarkedPosts = createServerFn()
 			likeCount: post.likeCount,
 			commentCount: post.commentCount,
 			isLiked: post.isLiked,
+			isBookmarked: post.isBookmarked,
 		}));
 	});

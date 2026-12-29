@@ -3,6 +3,9 @@
 
 import type {
 	AuditLogsResponse,
+	CreateReportRequest,
+	ListCommentsRequest,
+	ListCommentsResponse,
 	AuthResponse,
 	BanUserRequest,
 	BanUserResponse,
@@ -164,6 +167,8 @@ export interface IUsersService {
 
 // Admin Service Handler
 export interface IAdminService {
+	listComments(request: ListCommentsRequest): Promise<ListCommentsResponse>;
+	createReport(request: CreateReportRequest): Promise<ReviewReportResponse>;
 	listUsers(request: ListUsersRequest): Promise<ListUsersResponse>;
 	getUserDetails(request: GetUserDetailsRequest): Promise<UserDetailsResponse>;
 	banUser(request: BanUserRequest): Promise<BanUserResponse>;

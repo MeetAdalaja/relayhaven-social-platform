@@ -47,6 +47,7 @@ export function createRelayHavenClient(config: RelayHavenClientConfig): RelayHav
 	const transport = new GrpcTransport({
 		host,
 		channelCredentials,
+		timeout: 10000,
 	});
 
 	return {

@@ -1,7 +1,15 @@
 import type { GrpcSessionPayload } from "@relayhaven/shared-types";
 import jwt from "jsonwebtoken";
+import { eq } from "drizzle-orm";
+import { db, schema } from "../db";
 
-const JWT_SECRET = process.env.GRPC_JWT_SECRET || "chirp-grpc-jwt-secret-key-at-least-32-chars";
+const JWT_SECRET = process.env.GRPC_JWT_SECRET || "local-development-only-grpc-secret";
+if (
+	process.env.NODE_ENV === "production" &&
+	(!process.env.GRPC_JWT_SECRET || JWT_SECRET.length < 32)
+) {
+	throw new Error("GRPC_JWT_SECRET must be at least 32 characters in production");
+}
 
 export interface AuthContext {
 	userId: string;
@@ -12,14 +20,16 @@ export interface AuthContext {
 /**
  * Validates a session token and returns the auth context
  */
-export function validateSessionToken(token: string): AuthContext {
+export async function validateSessionToken(token: string): Promise<AuthContext> {
 	try {
-		const decoded = jwt.verify(token, JWT_SECRET) as GrpcSessionPayload;
-		return {
-			userId: decoded.userId,
-			username: decoded.username,
-			role: decoded.role,
-		};
+		const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ["HS256"] }) as GrpcSessionPayload;
+		const user = await db
+			.select()
+			.from(schema.users)
+			.where(eq(schema.users.id, decoded.userId))
+			.get();
+		if (!user || user.bannedAt) throw new Error("Account unavailable");
+		return { userId: user.id, username: user.username, role: user.role };
 	} catch (error) {
 		throw new Error("Invalid or expired session token");
 	}
@@ -46,7 +56,7 @@ export function createSessionToken(
 /**
  * Requires authentication - throws if token is invalid
  */
-export function requireAuth(token: string | undefined): AuthContext {
+export async function requireAuth(token: string | undefined): Promise<AuthContext> {
 	if (!token) {
 		throw new Error("Authentication required");
 	}

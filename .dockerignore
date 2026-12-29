@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/.turbo
+**/.output
+**/dist
+**/.tanstack
+**/routeTree.gen.ts
+**/generated/*.ts
+**/playwright-report
+**/test-results
+.env*
+*.db*

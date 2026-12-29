@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("../../../src/server/functions/reports", () => ({ reportContent: vi.fn() }));
+
 // Mock the server functions
 vi.mock("../../../src/server/functions/likes", () => ({
 	toggleCommentLike: vi.fn(),
@@ -56,8 +58,7 @@ describe("CommentCard", () => {
 	it("does not show delete button for other users comments", async () => {
 		const { CommentCard } = await import("../../../src/components/comments/CommentCard");
 		render(<CommentCard comment={mockComment} currentUserId="user2" />);
-		const buttons = screen.getAllByRole("button");
-		// Should only have like button
-		expect(buttons.length).toBe(1);
+		expect(screen.queryByTitle("Delete comment")).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Report content" })).toBeInTheDocument();
 	});
 });

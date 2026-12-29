@@ -149,3 +149,9 @@ select {
 		opacity: 0.7;
 	}
 }
+
+.post-detail-container { max-width: 720px; margin: 0 auto; padding: 28px 18px; }
+.post-detail-comments { background: light-dark(#fff,#1e293b); margin-top: 20px; border-radius: 16px; overflow: hidden; border: 1px solid light-dark(#e2e8f0,#334155); }
+.post-detail-section { padding: 20px; }
+.post-detail-reply { margin-left: 32px; padding-left: 16px; border-left: 2px solid light-dark(#e2e8f0,#475569); }
+.detail-action { background: transparent; color: #6366f1; font: inherit; padding: 8px; font-weight: 600; }

@@ -1,9 +1,10 @@
+import { ReportButton } from "../shared/ReportButton";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Edit, Heart, MessageCircle, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { togglePostLike } from "../../server/functions/likes";
-import { deletePost } from "../../server/functions/posts";
+import { deletePost, updatePost } from "../../server/functions/posts";
 import { colors, radii, semanticColors, shadows, spacing } from "../../tokens.stylex";
 import { ParsedContent } from "../shared/ParsedContent";
 import { RelativeTime } from "../shared/RelativeTime";
@@ -207,6 +208,8 @@ interface PostCardProps {
 			avatarUrl?: string | null;
 		};
 		likeCount: number;
+		isLiked?: boolean;
+		isBookmarked?: boolean;
 		commentCount: number;
 	};
 	currentUserId?: string;
@@ -214,7 +217,9 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, currentUserId, onDelete }: PostCardProps) {
-	const [liked, setLiked] = useState(false);
+	const [displayContent, setDisplayContent] = useState(post.content);
+	const [edited, setEdited] = useState(post.updatedAt.getTime() !== post.createdAt.getTime());
+	const [liked, setLiked] = useState(post.isLiked ?? false);
 	const [likeCount, setLikeCount] = useState(post.likeCount);
 	const [loading, setLoading] = useState(false);
 	const [animateLike, setAnimateLike] = useState(false);
@@ -229,7 +234,7 @@ export function PostCard({ post, currentUserId, onDelete }: PostCardProps) {
 		try {
 			const result = await togglePostLike({ data: post.id });
 			setLiked(result.liked);
-			setLikeCount((prev) => (result.liked ? prev + 1 : prev - 1));
+			setLikeCount((prev) => (result.liked ? prev + 1 : Math.max(0, prev - 1)));
 			if (result.liked) {
 				setAnimateLike(true);
 				setTimeout(() => setAnimateLike(false), 400);
@@ -241,6 +246,20 @@ export function PostCard({ post, currentUserId, onDelete }: PostCardProps) {
 		}
 	};
 
+	const handleEdit = async () => {
+		const content = window.prompt("Edit your post (280 characters maximum)", displayContent);
+		if (!content?.trim() || content.length > 280) return;
+		setLoading(true);
+		try {
+			await updatePost({ data: { postId: post.id, content } });
+			setDisplayContent(content);
+			setEdited(true);
+		} catch (error) {
+			window.alert(error instanceof Error ? error.message : "Edit failed");
+		} finally {
+			setLoading(false);
+		}
+	};
 	const handleDelete = async () => {
 		if (!confirm("Are you sure you want to delete this post?")) return;
 
@@ -282,26 +301,21 @@ export function PostCard({ post, currentUserId, onDelete }: PostCardProps) {
 						</Link>
 						<span {...stylex.props(styles.separator)}>·</span>
 						<RelativeTime date={post.createdAt} />
-						{post.updatedAt.getTime() !== post.createdAt.getTime() && (
-							<span {...stylex.props(styles.editedBadge)}>edited</span>
-						)}
+						{edited && <span {...stylex.props(styles.editedBadge)}>edited</span>}
 					</div>
 
-					{/* Post Content */}
-					<Link
-						to="/posts/$postId"
-						params={{ postId: post.id }}
-						{...stylex.props(styles.postContent)}
-					>
-						<ParsedContent content={post.content} />
-					</Link>
+					<div {...stylex.props(styles.postContent)}>
+						<ParsedContent content={displayContent} />
+					</div>
 
 					{/* Actions */}
 					<div {...stylex.props(styles.actions)}>
 						<button
 							type="button"
 							onClick={handleLike}
-							disabled={loading}
+							aria-label={liked ? "Unlike post" : "Like post"}
+							aria-pressed={liked}
+							disabled={loading || !currentUserId}
 							{...stylex.props(styles.actionButton, liked && styles.actionButtonLiked)}
 						>
 							<Heart
@@ -320,19 +334,24 @@ export function PostCard({ post, currentUserId, onDelete }: PostCardProps) {
 							<span {...stylex.props(styles.actionCount)}>{post.commentCount}</span>
 						</Link>
 
-						<BookmarkButton postId={post.id} />
+						{currentUserId && (
+							<BookmarkButton postId={post.id} initialBookmarked={post.isBookmarked} />
+						)}
+						{currentUserId && !isOwnPost && <ReportButton targetType="post" targetId={post.id} />}
 
 						{isOwnPost && (
 							<div {...stylex.props(styles.ownerActions)}>
 								{canEdit && (
-									<Link
-										to="/posts/$postId"
-										params={{ postId: post.id }}
+									<button
+										type="button"
+										onClick={handleEdit}
+										disabled={loading}
 										{...stylex.props(styles.iconButton)}
 										title="Edit post"
+										aria-label="Edit post"
 									>
 										<Edit size={16} />
-									</Link>
+									</button>
 								)}
 								<button
 									type="button"

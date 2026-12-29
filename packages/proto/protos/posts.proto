@@ -37,6 +37,7 @@ message PostResponse {
   int32 like_count = 6;
   int32 comment_count = 7;
   bool is_liked = 8;
+  optional bool is_bookmarked = 9;
 }
 
 message UpdatePostRequest {

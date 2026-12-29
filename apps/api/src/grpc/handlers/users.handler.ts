@@ -8,7 +8,7 @@ export const usersHandler: IUsersService = {
 		let userId: string | undefined;
 		if (request.sessionToken) {
 			try {
-				const auth = validateSessionToken(request.sessionToken);
+				const auth = await validateSessionToken(request.sessionToken);
 				userId = auth.userId;
 			} catch {
 				// Ignore invalid token for public access
@@ -19,7 +19,7 @@ export const usersHandler: IUsersService = {
 
 		return {
 			id: user.id,
-			email: user.email,
+			email: userId === user.id ? user.email : "",
 			username: user.username,
 			displayName: user.displayName,
 			avatarUrl: user.avatarUrl || undefined,
@@ -35,12 +35,12 @@ export const usersHandler: IUsersService = {
 
 	async updateProfile(request) {
 		try {
-			const auth = validateSessionToken(request.sessionToken);
+			const auth = await validateSessionToken(request.sessionToken);
 			await updateProfile({
 				userId: auth.userId,
-				displayName: request.displayName || undefined,
-				bio: request.bio || undefined,
-				avatarUrl: request.avatarUrl || undefined,
+				displayName: request.displayName,
+				bio: request.bio,
+				avatarUrl: request.avatarUrl,
 			});
 
 			return { success: true };

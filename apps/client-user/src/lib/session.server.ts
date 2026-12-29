@@ -2,15 +2,21 @@ import { useSession } from "@tanstack/react-start/server";
 
 export interface SessionData {
 	userId: string;
+	sessionToken: string;
 	username: string;
 }
 
-// Session secret - in production, use environment variable
-const SESSION_SECRET = process.env.SESSION_SECRET || "chirp-session-secret-key-at-least-32-chars";
+function sessionSecret() {
+	const secret = process.env.SESSION_SECRET;
+	if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) {
+		throw new Error("SESSION_SECRET must be at least 32 characters in production");
+	}
+	return secret || "local-development-only-client-user-secret";
+}
 
 export function useAppSession() {
 	return useSession<SessionData>({
-		password: SESSION_SECRET,
+		password: sessionSecret(),
 		name: "relayhaven-session",
 		cookie: {
 			httpOnly: true,
@@ -23,7 +29,7 @@ export function useAppSession() {
 
 export async function getSessionData(): Promise<SessionData | null> {
 	const session = await useAppSession();
-	if (!session.data.userId) {
+	if (!session.data.userId || !session.data.sessionToken) {
 		return null;
 	}
 	return session.data as SessionData;

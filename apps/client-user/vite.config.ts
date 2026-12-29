@@ -24,7 +24,7 @@ const config = defineConfig({
 		nitro(),
 		stylexUnplugin.vite({
 			useCSSLayers: true,
-			dev: true,
+			dev: process.env.NODE_ENV !== "production",
 			unstable_moduleResolution: {
 				type: "commonJS",
 				rootDir,

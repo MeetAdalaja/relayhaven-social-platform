@@ -1,3 +1,4 @@
+import { ReportButton } from "../shared/ReportButton";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Heart, Trash2 } from "lucide-react";
@@ -158,13 +159,14 @@ interface CommentCardProps {
 			avatarUrl?: string | null;
 		};
 		replies?: unknown[];
+		isLiked?: boolean;
 	};
 	currentUserId?: string;
 	onDelete?: () => void;
 }
 
 export function CommentCard({ comment, currentUserId, onDelete }: CommentCardProps) {
-	const [liked, setLiked] = useState(false);
+	const [liked, setLiked] = useState(comment.isLiked ?? false);
 	const [loading, setLoading] = useState(false);
 	const [animateLike, setAnimateLike] = useState(false);
 
@@ -252,6 +254,9 @@ export function CommentCard({ comment, currentUserId, onDelete }: CommentCardPro
 						/>
 					</button>
 
+					{currentUserId && !isOwnComment && (
+						<ReportButton targetType="comment" targetId={comment.id} />
+					)}
 					{isOwnComment && (
 						<button
 							type="button"

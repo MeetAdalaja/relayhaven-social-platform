@@ -131,10 +131,8 @@ function HomePage() {
 
 	const loadData = async () => {
 		try {
-			const [currentUser, feedPosts] = await Promise.all([
-				getCurrentUser(),
-				getHomeFeed({ data: {} }),
-			]);
+			const currentUser = await getCurrentUser();
+			const feedPosts = currentUser ? await getHomeFeed({ data: {} }) : [];
 			setUser(currentUser);
 			setPosts(feedPosts);
 		} catch (error) {

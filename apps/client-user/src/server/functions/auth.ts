@@ -23,7 +23,8 @@ export const registerUser = createServerFn({ method: "POST" })
 		// Store session in cookie
 		await setSessionData({
 			userId: response.userId,
-			username: data.username,
+			sessionToken: response.sessionToken,
+			username: data.username.trim(),
 		});
 
 		return { success: true, userId: response.userId };
@@ -55,6 +56,7 @@ export const loginUser = createServerFn({ method: "POST" })
 		// Store session in cookie
 		await setSessionData({
 			userId: response.userId,
+			sessionToken: response.sessionToken,
 			username: validateResponse.username,
 		});
 

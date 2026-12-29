@@ -1,11 +1,13 @@
 import type { IAuthService } from "@relayhaven/proto";
 import { validateSessionToken } from "../../middleware/auth";
 import { getCurrentUser, loginUser, registerUser } from "../../services/auth.service";
+import { checkAuthThrottle } from "../../services/auth-throttle";
 import { toProtoTimestamp } from "../../services/utils";
 
 export const authHandler: IAuthService = {
 	async register(request) {
 		try {
+			checkAuthThrottle(request.email);
 			const result = await registerUser({
 				email: request.email,
 				username: request.username,
@@ -30,6 +32,7 @@ export const authHandler: IAuthService = {
 
 	async login(request) {
 		try {
+			checkAuthThrottle(request.email);
 			const result = await loginUser({
 				email: request.email,
 				password: request.password,
@@ -57,7 +60,7 @@ export const authHandler: IAuthService = {
 
 	async getCurrentUser(request) {
 		try {
-			const auth = validateSessionToken(request.sessionToken);
+			const auth = await validateSessionToken(request.sessionToken);
 			const user = await getCurrentUser(auth.userId);
 
 			return {
@@ -77,7 +80,7 @@ export const authHandler: IAuthService = {
 
 	async validateSession(request) {
 		try {
-			const auth = validateSessionToken(request.sessionToken);
+			const auth = await validateSessionToken(request.sessionToken);
 			return {
 				valid: true,
 				userId: auth.userId,

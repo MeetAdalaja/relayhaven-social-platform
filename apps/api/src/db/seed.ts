@@ -4,6 +4,8 @@ import { db, schema } from "./index";
 const { users, posts, comments, likes, follows } = schema;
 
 async function seed() {
+	if (process.env.NODE_ENV === "production")
+		throw new Error("Development seed is disabled in production");
 	console.log("Seeding database...");
 
 	// Create test users
@@ -264,4 +266,7 @@ async function seed() {
 	console.log("Database seeded successfully!");
 }
 
-seed().catch(console.error);
+seed().catch((error) => {
+	console.error(error);
+	process.exitCode = 1;
+});
