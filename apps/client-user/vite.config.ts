@@ -12,16 +12,29 @@ const currentDir = fileURLToPath(new URL(".", import.meta.url));
 const rootDir = path.resolve(currentDir, "../..");
 const uiPackageDir = path.resolve(rootDir, "packages/ui/src");
 
+const isVercel = process.env.VERCEL === "1" || process.env.NITRO_PRESET === "vercel";
+
 const config = defineConfig({
 	resolve: {
-		alias: {
-			"@": path.resolve(currentDir, "src"),
-			"@relayhaven/ui": uiPackageDir,
-		},
+		alias: [
+			{ find: "@", replacement: path.resolve(currentDir, "src") },
+			{ find: "@relayhaven/ui", replacement: uiPackageDir },
+			...(isVercel
+				? [
+						{
+							find: /^@libsql\/client(?:\/web)?$/,
+							replacement: path.resolve(
+								rootDir,
+								"apps/api/node_modules/@libsql/client/lib-esm/web.js",
+							),
+						},
+					]
+				: []),
+		],
 	},
 	plugins: [
 		devtools(),
-		nitro(),
+		nitro(isVercel ? { preset: "vercel" } : {}),
 		stylexUnplugin.vite({
 			useCSSLayers: true,
 			dev: process.env.NODE_ENV !== "production",

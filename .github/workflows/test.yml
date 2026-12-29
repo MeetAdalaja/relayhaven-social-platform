@@ -33,3 +33,19 @@ jobs:
           ADMIN_SESSION_SECRET: ci-admin-validation-placeholder-only
           PUBLIC_DOMAIN: social.example.com
           ADMIN_DOMAIN: admin.example.com
+      - name: Build and verify Vercel outputs
+        env:
+          VERCEL: "1"
+          NITRO_PRESET: vercel
+          DATABASE_URL: https://placeholder.invalid
+          DATABASE_AUTH_TOKEN: ci-placeholder
+          GRPC_JWT_SECRET: ci-grpc-validation-placeholder-only
+        run: |
+          pnpm --filter @relayhaven/client-user build
+          pnpm --filter @relayhaven/client-admin build
+          for app in client-user client-admin; do
+            test -f apps/$app/.vercel/output/config.json
+            bundle=$(find apps/$app/.vercel/output/functions -name 'serverless-*.mjs' | head -1)
+            test -n "$bundle"
+            node --input-type=module -e 'await import(new URL(process.argv[1], "file://" + process.cwd() + "/"))' "$bundle"
+          done

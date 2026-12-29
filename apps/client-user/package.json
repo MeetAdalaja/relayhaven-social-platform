@@ -16,6 +16,7 @@
 		"test:e2e": "playwright test"
 	},
 	"dependencies": {
+		"@relayhaven/api": "workspace:*",
 		"@relayhaven/grpc-client": "workspace:*",
 		"@relayhaven/proto": "workspace:*",
 		"@relayhaven/ui": "workspace:*",

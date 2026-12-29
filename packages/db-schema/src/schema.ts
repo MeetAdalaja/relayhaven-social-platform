@@ -172,3 +172,10 @@ export type InsertAuditLog = typeof auditLogs.$inferInsert;
 
 // Role type
 export type UserRole = "user" | "admin" | "moderator";
+
+// Shared authentication throttle for independently scaled serverless instances.
+export const authAttempts = sqliteTable("auth_attempts", {
+	key: text("key").primaryKey(),
+	window: integer("window").notNull(),
+	count: integer("count").notNull(),
+});
